@@ -261,11 +261,12 @@
 								/>
 							{/if}
 
-							<input
+							<textarea
 								bind:value={newPostCaption}
-								class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none"
+								rows="3"
+								class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none resize-none"
 								placeholder="Caption (opcional)"
-							/>
+							></textarea>
 
 							<div class="flex gap-2">
 								<button onclick={addPost} class="flex-1 bg-gray-900 text-white text-xs font-semibold py-2 rounded-lg">Agregar</button>
