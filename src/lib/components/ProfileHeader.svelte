@@ -1,6 +1,23 @@
 <script lang="ts">
 	import type { Profile } from '$lib/types';
 	let { profile }: { profile: Profile } = $props();
+
+	const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+|[a-zA-Z0-9-]+\.[a-zA-Z]{2,}(?:\/[^\s]*)?)/g;
+
+	function linkifyBio(text: string) {
+		const parts: { text: string; href?: string }[] = [];
+		let lastIndex = 0;
+		for (const match of text.matchAll(urlRegex)) {
+			const url = match[0];
+			const index = match.index ?? 0;
+			if (index > lastIndex) parts.push({ text: text.slice(lastIndex, index) });
+			const href = url.startsWith('http') ? url : `https://${url}`;
+			parts.push({ text: url, href });
+			lastIndex = index + url.length;
+		}
+		if (lastIndex < text.length) parts.push({ text: text.slice(lastIndex) });
+		return parts;
+	}
 </script>
 
 <div class="px-4 pt-6 pb-4">
@@ -36,7 +53,13 @@
 	<div class="mb-3">
 		<p class="font-semibold text-[14px] leading-tight">{profile.account_name}</p>
 		{#if profile.bio}
-			<p class="text-[14px] whitespace-pre-line mt-1 text-gray-800">{profile.bio}</p>
+			<p class="text-[14px] whitespace-pre-line mt-1 text-gray-800">
+				{#each linkifyBio(profile.bio) as part}
+					{#if part.href}
+						<a href={part.href} target="_blank" rel="noopener noreferrer" class="text-blue-900 font-medium">{part.text}</a>
+					{:else}{part.text}{/if}
+				{/each}
+			</p>
 		{/if}
 	</div>
 
