@@ -34,6 +34,9 @@
 	let generatedLink = $state('');
 	let copied = $state(false);
 
+	// --- import/export JSON ---
+	let fileInput = $state<HTMLInputElement | null>(null);
+
 	// --- preview tab ---
 	let tab = $state<'edit' | 'preview'>('edit');
 
@@ -98,6 +101,31 @@
 		copied = true;
 		setTimeout(() => (copied = false), 2000);
 	}
+
+	function exportJson() {
+		const blob = new Blob([JSON.stringify(profile, null, 2)], { type: 'application/json' });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = `${profile.username || 'coliss-perfil'}.json`;
+		a.click();
+		URL.revokeObjectURL(url);
+	}
+
+	function importJson(e: Event) {
+		const file = (e.target as HTMLInputElement).files?.[0];
+		if (!file) return;
+		const reader = new FileReader();
+		reader.onload = () => {
+			try {
+				profile = JSON.parse(reader.result as string) as Profile;
+			} catch {
+				alert('El archivo no es un JSON de perfil válido.');
+			}
+		};
+		reader.readAsText(file);
+		(e.target as HTMLInputElement).value = '';
+	}
 </script>
 
 <svelte:head><title>Coliss · Editor</title></svelte:head>
@@ -120,6 +148,20 @@
 				>
 					Vista previa
 				</button>
+				{#if tab === 'edit'}
+					<button
+						onclick={() => fileInput?.click()}
+						class="px-4 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors"
+					>
+						Importar JSON
+					</button>
+					<button
+						onclick={exportJson}
+						class="px-4 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors"
+					>
+						Exportar JSON
+					</button>
+				{/if}
 				<button
 					onclick={generateLink}
 					class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-gradient-to-r from-purple-600 to-pink-500 text-white hover:opacity-90 transition-opacity"
@@ -128,6 +170,7 @@
 				</button>
 			</div>
 		</div>
+		<input bind:this={fileInput} type="file" accept="application/json" class="hidden" onchange={importJson} />
 
 		{#if generatedLink}
 			<div class="max-w-5xl mx-auto px-4 pb-3 flex items-center gap-2">
