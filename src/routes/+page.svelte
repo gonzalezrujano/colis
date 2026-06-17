@@ -24,6 +24,7 @@
 	let newPostUrls = $state(''); // carousel: one URL per line
 	let newPostCaption = $state('');
 	let showPostForm = $state(false);
+	let editingPostId = $state<string | null>(null);
 
 	// --- new highlight form ---
 	let newHighlightName = $state('');
@@ -52,23 +53,53 @@
 		const urls = newPostUrls.split('\n').map(u => u.trim()).filter(Boolean);
 		if (newPostType === 'carousel' && urls.length === 0) return;
 
-		const post: Post = {
-			id: crypto.randomUUID(),
-			type: newPostType,
-			url: newPostType === 'carousel' ? urls[0] : newPostUrl.trim(),
-			urls: newPostType === 'carousel' ? urls : undefined,
-			caption: newPostCaption.trim() || undefined,
-			order: profile.posts.length
-		};
-		profile.posts = [...profile.posts, post];
+		if (editingPostId) {
+			profile.posts = profile.posts.map(p =>
+				p.id === editingPostId
+					? {
+							...p,
+							type: newPostType,
+							url: newPostType === 'carousel' ? urls[0] : newPostUrl.trim(),
+							urls: newPostType === 'carousel' ? urls : undefined,
+							caption: newPostCaption.trim() || undefined
+						}
+					: p
+			);
+		} else {
+			const post: Post = {
+				id: crypto.randomUUID(),
+				type: newPostType,
+				url: newPostType === 'carousel' ? urls[0] : newPostUrl.trim(),
+				urls: newPostType === 'carousel' ? urls : undefined,
+				caption: newPostCaption.trim() || undefined,
+				order: profile.posts.length
+			};
+			profile.posts = [...profile.posts, post];
+		}
+		resetPostForm();
+	}
+
+	function editPost(post: Post) {
+		editingPostId = post.id;
+		newPostType = post.type;
+		newPostUrl = post.type === 'carousel' ? '' : post.url;
+		newPostUrls = post.type === 'carousel' ? (post.urls ?? []).join('\n') : '';
+		newPostCaption = post.caption ?? '';
+		showPostForm = true;
+	}
+
+	function resetPostForm() {
 		newPostUrl = '';
 		newPostUrls = '';
 		newPostCaption = '';
+		newPostType = 'image';
+		editingPostId = null;
 		showPostForm = false;
 	}
 
 	function removePost(id: string) {
 		profile.posts = profile.posts.filter(p => p.id !== id);
+		if (editingPostId === id) resetPostForm();
 	}
 
 	function addHighlight() {
@@ -272,7 +303,7 @@
 				<section class="bg-white rounded-2xl p-5 shadow-sm space-y-3">
 					<div class="flex items-center justify-between">
 						<h2 class="font-semibold text-sm text-gray-700">Publicaciones</h2>
-						<button onclick={() => (showPostForm = !showPostForm)} class="text-xs text-purple-600 font-semibold">+ Agregar</button>
+						<button onclick={() => (showPostForm ? resetPostForm() : (showPostForm = true))} class="text-xs text-purple-600 font-semibold">+ Agregar</button>
 					</div>
 
 					{#if showPostForm}
@@ -312,8 +343,8 @@
 							></textarea>
 
 							<div class="flex gap-2">
-								<button onclick={addPost} class="flex-1 bg-gray-900 text-white text-xs font-semibold py-2 rounded-lg">Agregar</button>
-								<button onclick={() => (showPostForm = false)} class="px-3 text-xs text-gray-500 hover:text-gray-700">Cancelar</button>
+								<button onclick={addPost} class="flex-1 bg-gray-900 text-white text-xs font-semibold py-2 rounded-lg">{editingPostId ? 'Guardar' : 'Agregar'}</button>
+								<button onclick={resetPostForm} class="px-3 text-xs text-gray-500 hover:text-gray-700">Cancelar</button>
 							</div>
 						</div>
 					{/if}
@@ -343,14 +374,18 @@
 											</div>
 										{/if}
 									{/if}
-									<button
-										onclick={() => removePost(post.id)}
-										class="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto"
-									>
-										<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-											<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-										</svg>
-									</button>
+									<div class="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center gap-3 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto">
+										<button onclick={() => editPost(post)} aria-label="Editar publicación">
+											<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+												<path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125"/>
+											</svg>
+										</button>
+										<button onclick={() => removePost(post.id)} aria-label="Eliminar publicación">
+											<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+												<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+											</svg>
+										</button>
+									</div>
 								</div>
 							{/each}
 						</div>
