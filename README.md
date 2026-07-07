@@ -12,6 +12,9 @@ https://colis.vercel.app/
 
 ---
 
+<img width="1398" height="841" alt="Screenshot 2026-07-07 at 1 50 41 PM" src="https://github.com/user-attachments/assets/6826e6db-6eb8-441d-980b-8b70015a30d9" />
+
+
 ## ✨ ¿Qué es esto?
 
 ¿Alguna vez tuviste que presentarle a un cliente cómo quedaría su feed de Instagram *antes* de publicar nada? Coliss resuelve eso.
